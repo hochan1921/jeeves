@@ -35,24 +35,59 @@ h1{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:.14em;
 .side a:hover{color:var(--ink)}
 .side a[aria-current],.side a.on{color:var(--ink);font-weight:600;border-color:var(--a)}
 
-.doc{max-width:720px;font-size:15px;line-height:1.85}
-.doc h1{font-size:22px;letter-spacing:.08em;margin:0 0 20px}
-.doc h2{font-family:var(--serif);font-size:18px;font-weight:600;margin:36px 0 12px;
-        padding-bottom:6px;border-bottom:1px solid var(--line)}
-.doc h3{font-size:15px;font-weight:600;margin:26px 0 6px}
+.doc{max-width:720px;font-size:15px;line-height:1.85;counter-reset:sec}
+/* ページの頭。題は大きく、すぐ下の段落は前書きとして少し大きく */
+.doc h1{font-size:28px;line-height:1.45;letter-spacing:.06em;margin:0 0 16px}
+.doc h1+p{font-size:16px;line-height:1.95;margin-bottom:24px}
+/* 節の頭。上に線を引き、番号を振る */
+.doc h2{font-family:var(--serif);font-size:21px;line-height:1.5;font-weight:600;margin:48px 0 16px;
+        padding-top:22px;border-top:1px solid var(--line);counter-increment:sec;scroll-margin-top:20px}
+.doc h2::before{content:counter(sec,decimal-leading-zero);display:block;font-family:var(--sans);
+                font-size:11px;letter-spacing:.16em;color:var(--a);margin-bottom:2px}
+.doc h3{font-size:16px;font-weight:600;line-height:1.6;margin:30px 0 8px;padding-left:11px;
+        border-left:3px solid var(--a)}
+.doc h2 .now{font-family:var(--sans);font-size:11px;letter-spacing:.1em;color:#fff;background:var(--a);
+             border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:middle}
 .doc h4{font-size:13px;font-weight:600;color:var(--muted);margin:20px 0 4px}
 .doc p,.doc ul,.tbl{margin:0 0 14px}
 .doc ul{padding-left:1.3em}
+.doc li{margin-bottom:5px}
+.doc li::marker{color:var(--muted)}
 .doc hr{border:0;border-top:1px solid var(--line);margin:28px 0}
 .doc a{color:var(--a);text-underline-offset:3px;text-decoration-thickness:1px}
 .doc strong{font-weight:600}
+/* 「- **言葉**：説明」だけの箇条書きは、左に言葉、右に説明で揃える */
+.kv{display:grid;grid-template-columns:fit-content(10em) minmax(0,1fr);gap:10px 22px;margin:0 0 18px}
+.kv dt{font-weight:600}
+.kv dd{margin:0}
 .tbl{overflow-x:auto}
 .doc figure{margin:6px 0 22px}
 .doc figure img{display:block;max-width:100%;max-height:70vh;width:auto;height:auto;border-radius:4px}
 .doc figcaption{font-size:12px;color:var(--muted);margin-top:6px}
-.doc table{border-collapse:collapse;font-size:13px;line-height:1.6}
-.doc th,.doc td{text-align:left;vertical-align:top;padding:7px 18px 7px 0;border-bottom:1px solid var(--line)}
-.doc th{color:var(--muted);font-weight:600;white-space:nowrap}
+.doc table{border-collapse:collapse;font-size:13px;line-height:1.65}
+.doc th,.doc td{text-align:left;vertical-align:top;padding:8px 18px 8px 0;border-bottom:1px solid var(--line)}
+.doc th{color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em;white-space:nowrap}
+.doc td:first-child{font-weight:600}
+.doc td.k{white-space:nowrap}
+
+/* このページの目次。節が 3 つ以上あれば、最初の節の前に置く。読み進めたあとは右下の「目次」から開く */
+.toc{columns:2;column-gap:28px;margin:0;padding:12px 18px;counter-reset:toc;
+     background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.toc button{display:flex;gap:10px;width:100%;break-inside:avoid;font:inherit;font-size:13px;line-height:1.5;
+            text-align:left;color:var(--ink);background:none;border:0;padding:6px 0;cursor:pointer;
+            counter-increment:toc}
+.toc button::before{content:counter(toc,decimal-leading-zero);font-size:11px;letter-spacing:.1em;
+                    line-height:1.8;color:var(--a)}
+.toc button:hover,.toc .on{color:var(--a)}
+.toc .on{font-weight:600}
+.fab{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;flex-direction:column;
+     align-items:flex-end;gap:10px}
+.fab[hidden]{display:none}
+.fab>button{font:inherit;font-size:13px;letter-spacing:.1em;color:var(--ink);background:var(--panel);
+            border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer;
+            box-shadow:0 4px 14px rgba(0,0,0,.16)}
+.fab .toc{columns:1;width:min(300px,calc(100vw - 36px));max-height:calc(100vh - 150px);overflow-y:auto;
+          box-shadow:0 8px 28px rgba(0,0,0,.24)}
 
 .empty{font-size:13px;color:var(--muted)}
 .note{margin-top:48px;font-size:12px;color:var(--muted);opacity:.75}
@@ -69,6 +104,21 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;
   .side .items{margin-top:4px}
   .side a{flex:none;border-left:0;border-bottom:2px solid transparent;padding:6px 12px}
   .side .items a{padding:6px 12px}
+  .doc h2{scroll-margin-top:66px}  /* 上に寝た左メニューの分 */
+}
+/* スマホでは、目次は右下の「目次」だけ。言葉と説明、表の行は、横に並べず縦に積む */
+@media (max-width:600px){
+  .doc h1{font-size:25px}
+  .doc .toc{display:none}
+  .kv{display:block}
+  .kv dd{margin-bottom:12px}
+  .doc table,.doc tr,.doc td{display:block}
+  .doc tr:first-child{display:none}
+  .doc tr{padding:10px 0;border-bottom:1px solid var(--line)}
+  .doc td{padding:0;border:0}
+  .doc td:first-child{font-size:14px;white-space:normal}
+  .doc td[data-th]:not(:empty)::before{content:attr(data-th);display:block;margin-top:6px;font-size:11px;
+                                       letter-spacing:.06em;color:var(--muted)}
 }
 /* 全ページ共通の左メニュー。3 枚とも同じものを持つ。スマホと iPad では上に寝かせる */
 body{padding-left:200px}
@@ -96,8 +146,10 @@ body{padding-left:200px}
   <a href="./"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>ダッシュボード</a>
   <a href="study.html" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg>教養</a>
   <a href="study.html?d=映画"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M7.5 5.5v13M16.5 5.5v13M3.5 10h4M3.5 14h4M16.5 10h4M16.5 14h4"/></svg>映画</a>
+  <a href="study.html?d=アニメ#アニメ/今期アニメ"><svg viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M8.5 3.5l3.5 4 3.5-4"/><path d="M10.5 11.5v4.5l4-2.25z"/></svg>アニメ</a>
   <a href="study.html?d=ゲーム"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 4 4v1.5a3 3 0 0 1-5.4 1.8L14.5 14h-5l-1.1 1.3A3 3 0 0 1 3 13.5V12a4 4 0 0 1 4-4z"/><path d="M7.5 10.5v3M6 12h3"/><path d="M15.5 11.5h.01M17.5 12.5h.01"/></svg>ゲーム</a>
   <a href="study.html?d=本"><svg viewBox="0 0 24 24"><path d="M5.5 18.5V5.5a2 2 0 0 1 2-2h11v14h-11a2 2 0 0 0-2 2 2 2 0 0 0 2 2h11"/><path d="M9.5 7.5h5"/></svg>本</a>
+  <a href="study.html?d=パートナー獲得戦略"><svg viewBox="0 0 24 24"><path d="M12 19.5s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.3c0 5.4-7.5 10-7.5 10z"/></svg>パートナー獲得戦略</a>
   <a href="news.html"><svg viewBox="0 0 24 24"><path d="M4.5 4.5h12v15h-10a2 2 0 0 1-2-2z"/><path d="M16.5 8.5h3v9a2 2 0 0 1-2 2h-1"/><path d="M8 8.5h5M8 12h5M8 15.5h3"/></svg>ニュース</a>
 </nav>
 <div class="wrap">
@@ -109,9 +161,9 @@ body{padding-left:200px}
 </div>
 
 <script>
-/* 映画・ゲーム・本は教養から独立した棚。左のメニューから study.html?d=<棚> で開く。
+/* 映画・アニメ・ゲーム・本・パートナー獲得戦略は教養から独立した棚。左のメニューから study.html?d=<棚> で開く。
    中身は data/<棚>.md（表紙）と data/<棚>/（1 作 1 ファイル）。教養と同じ形で映す */
-const SHELVES=['映画','ゲーム','本'];
+const SHELVES=['映画','アニメ','ゲーム','本','パートナー獲得戦略'];
 const SHELF=(d=>SHELVES.includes(d)?d:'')(new URLSearchParams(location.search).get('d'));
 const BASE=SHELF?'data/':'data/study/', NAME=SHELF||'教養';
 if (SHELF){
@@ -139,10 +191,13 @@ function blocks(md){
   const out=[]; let para=[], list=null, rows=null;
   const flush=()=>{
     if(para.length) out.push(`<p>${para.map(inline).join('<br>')}</p>`);
-    if(list) out.push(`<ul>${list.map(i=>`<li>${inline(i)}</li>`).join('')}</ul>`);
-    if(rows){ const [h,...b]=rows;
+    if(list){ // どの行も「**言葉**：説明」なら、言葉と説明の 2 列に揃える
+      const kv=list.length>1 && list.map(i=>i.match(/^\*\*([^*]+)\*\*\s*[：:]\s*(.+)$/));
+      out.push(kv && kv.every(Boolean) ? `<dl class="kv">${kv.map(m=>`<dt>${inline(m[1])}</dt><dd>${inline(m[2])}</dd>`).join('')}</dl>`
+        : `<ul>${list.map(i=>`<li>${inline(i)}</li>`).join('')}</ul>`); }
+    if(rows){ const [h,...b]=rows;  // 左端の短い言葉は折り返さない。3 列以上の表は、スマホで縦に積むときのために列の名前を持たせる
       out.push(`<div class="tbl"><table><tr>${h.map(c=>`<th>${inline(c)}</th>`).join('')}</tr>${
-        b.map(r=>`<tr>${h.map((_,i)=>`<td>${inline(r[i]??'')}</td>`).join('')}</tr>`).join('')}</table></div>`); }
+        b.map(r=>`<tr>${h.map((c,i)=>`<td${!i?([...r[0]].length>10?'':' class="k"'):h.length>2?` data-th="${esc(c)}"`:''}>${inline(r[i]??'')}</td>`).join('')}</tr>`).join('')}</table></div>`); }
     para=[]; list=null; rows=null;
   };
   for (const raw of md.split(/\r?\n/)){
@@ -202,7 +257,35 @@ function render(subs, items, path, md){
     </article>
   </div>
   <p class="note">${SHELF?`data/${esc(SHELF)}.md と data/${esc(SHELF)}/`:'data/study/'} をそのまま映しています。書くのは執事かエディタで。</p>`;
+  // 横に流れる科目の並びは、いま開いている科目が見えるところまで送る
+  main.querySelectorAll('.side [aria-current],.side .on').forEach(a=>{ const n=a.parentNode;
+    n.scrollLeft=a.offsetLeft-n.offsetLeft-(n.clientWidth-a.offsetWidth)/2; });
+  // 曜日で節を分けたページ（今期アニメなど）は、今日の曜日の節に印を付ける
+  const wd='日月火水木金土'[new Date().getDay()]+'曜';
+  main.querySelectorAll('.doc > h2').forEach(h=>{ if (h.textContent.startsWith(wd)) h.insertAdjacentHTML('beforeend',' <span class="now">今日</span>'); });
+  // 節が 3 つ以上あれば目次を出す。最初の節の前にひとつ、右下の「目次」の中にもうひとつ
+  const hs=main.querySelectorAll('.doc > h2');
+  if (hs.length>2){
+    const toc=`<nav class="toc" aria-label="目次">${[...hs].map((h,i)=>`<button data-s="${i}">${esc(h.textContent)}</button>`).join('')}</nav>`;
+    hs[0].insertAdjacentHTML('beforebegin', toc);
+    main.insertAdjacentHTML('beforeend', `<div class="fab">${toc}<button>目次</button></div>`);
+    main.querySelector('.fab .toc').hidden=true; far();
+  }
 }
+
+/* 右下の「目次」は、頭の目次が画面に無いあいだ出す（スマホは頭に置かないので、いつも）。押すと開き、いま読んでいる節に印が付く。
+   目次の行を押すと、その節へ飛ぶ。飛び先に # は使わない（# は科目の指定に使っている） */
+function far(){ const f=main.querySelector('.fab'); if (!f) return;
+  if ((f.hidden=main.querySelector('.doc .toc').getBoundingClientRect().bottom>0)) f.firstChild.hidden=true; }
+addEventListener('scroll', far, {passive:true});
+main.addEventListener('click', e=>{
+  const pop=main.querySelector('.fab .toc'), b=e.target.closest('button'); if (!pop) return;
+  const hs=[...main.querySelectorAll('.doc > h2')];
+  if (b?.dataset.s) hs[b.dataset.s].scrollIntoView();
+  pop.hidden = b?.parentNode.className!=='fab' || !pop.hidden;  // 「目次」で開け閉め。ほかを押したら閉じる
+  const now=hs.filter(h=>h.getBoundingClientRect().top<120).length-1;
+  [...pop.children].forEach((c,i)=>c.classList.toggle('on', i===now));
+});
 
 function fail(){
   main.innerHTML=`<div class="err">
@@ -229,7 +312,7 @@ async function tick(){
     let md='';
     if (sub){ const f=await fetch(BASE+path.map(enc).join('/')+'.md',{cache:'no-store'}); if (f.ok) md=await f.text(); }
     if (hash!==location.hash) return;  // 読んでいる間に開く先が替わった。新しいほうに任せる
-    const key=JSON.stringify([subs, items, path, md]);
+    const key=JSON.stringify([subs, items, path, md, new Date().getDay()]);  // 日付が変われば、今日の印も付け替える
     if (key!==last){ last=key; render(subs, items, path, md); }
     dot.classList.remove('off'); dot.title='追従中';
   }catch(e){
