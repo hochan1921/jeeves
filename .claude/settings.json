@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$CLAUDE_PROJECT_DIR/data\"; [ -d \"$d/.git\" ] && git -C \"$d\" remote get-url origin >/dev/null 2>&1 || exit 0; if [ -n \"$(git -C \"$d\" status --porcelain)\" ]; then git -C \"$d\" add -A && git -C \"$d\" commit -qm \"書き足しを残す\" || exit 0; fi; [ -n \"$(git -C \"$d\" log origin/main..HEAD --oneline 2>/dev/null)\" ] || exit 0; if ! git -C \"$d\" pull -q --no-rebase --no-edit; then git -C \"$d\" merge --abort 2>/dev/null; echo '{\"systemMessage\":\"data/ を GitHub と揃えようとして、ぶつかりました。執事に直すよう頼んでください\"}'; exit 0; fi; git -C \"$d\" push -q",
+            "timeout": 60,
+            "statusMessage": "data/ を GitHub に残しています"
+          }
+        ]
+      }
+    ]
+  }
+}
