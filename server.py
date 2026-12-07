@@ -15,6 +15,7 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 PRIVATE = ("memory.md", "talk.md")  # 画面は読まない。同じ回線の人にも見せない
 DIG = os.path.join(DATA, "深堀り.md")
 WAIT = "**深堀り**: 作業中..."
+CHECKS = os.path.join(DATA, "アニメ", "チェックしたもの.md")  # 今期アニメのチェック。data/ の下の段で、画面が書くのはこれだけ
 
 
 def private(p):
@@ -79,9 +80,10 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def writable(self):
-        """data/ 直下の .md だけ。本人だけのものは除く。それ以外はどう頼まれても書かない。"""
+        """data/ 直下の .md と、今期アニメのチェックだけ。本人だけのものは除く。それ以外はどう頼まれても書かない。"""
         p = os.path.abspath(self.translate_path(self.path.split("?")[0]))
-        return p if os.path.dirname(p) == DATA and p.endswith(".md") and not private(p) else None
+        ok = os.path.dirname(p) == DATA and p.endswith(".md") or p.casefold() == CHECKS.casefold()
+        return p if ok and not private(p) else None
 
     def send_head(self):
         # 読むほうも同じ。名前の書き方を変えて頼まれても出さない

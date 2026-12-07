@@ -48,6 +48,11 @@ h1{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:.14em;
         border-left:3px solid var(--a)}
 .doc h2 .now{font-family:var(--sans);font-size:11px;letter-spacing:.1em;color:#fff;background:var(--a);
              border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:middle}
+.doc .pick{margin-right:10px;accent-color:var(--a);transform:scale(1.15);vertical-align:-1px;cursor:pointer}
+.doc [hidden]{display:none}
+.doc .miss{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#c0392b}
+.only{display:inline-flex;align-items:center;gap:8px;margin:0 0 18px;font-size:13px;color:var(--muted);cursor:pointer}
+.only input{accent-color:var(--a)}
 .doc h4{font-size:13px;font-weight:600;color:var(--muted);margin:20px 0 4px}
 .doc p,.doc ul,.tbl{margin:0 0 14px}
 .doc ul{padding-left:1.3em}
@@ -237,7 +242,7 @@ const enc = encodeURIComponent;
 
 const main=document.getElementById('main');
 
-function render(subs, items, path, md){
+function render(subs, items, path, md, checked){
   const [sub, item]=path, name=item||sub;
   document.title = name ? `${name}｜${NAME}` : NAME;
   if (!subs.length){
@@ -264,7 +269,8 @@ function render(subs, items, path, md){
   const wd='日月火水木金土'[new Date().getDay()]+'曜';
   main.querySelectorAll('.doc > h2').forEach(h=>{ if (h.textContent.startsWith(wd)) h.insertAdjacentHTML('beforeend',' <span class="now">今日</span>'); });
   // 節が 3 つ以上あれば目次を出す。最初の節の前にひとつ、右下の「目次」の中にもうひとつ
-  const hs=main.querySelectorAll('.doc > h2');
+  if (SHELF==='アニメ' && item==='今期アニメ') season(md, checked);
+  const hs=main.querySelectorAll('.doc > h2:not([hidden])');
   if (hs.length>2){
     const toc=`<nav class="toc" aria-label="目次">${[...hs].map((h,i)=>`<button data-s="${i}">${esc(h.textContent)}</button>`).join('')}</nav>`;
     hs[0].insertAdjacentHTML('beforebegin', toc);
@@ -280,12 +286,79 @@ function far(){ const f=main.querySelector('.fab'); if (!f) return;
 addEventListener('scroll', far, {passive:true});
 main.addEventListener('click', e=>{
   const pop=main.querySelector('.fab .toc'), b=e.target.closest('button'); if (!pop) return;
-  const hs=[...main.querySelectorAll('.doc > h2')];
+  const hs=[...main.querySelectorAll('.doc > h2:not([hidden])')];
   if (b?.dataset.s) hs[b.dataset.s].scrollIntoView();
   pop.hidden = b?.parentNode.className!=='fab' || !pop.hidden;  // 「目次」で開け閉め。ほかを押したら閉じる
   const now=hs.filter(h=>h.getBoundingClientRect().top<120).length-1;
   [...pop.children].forEach((c,i)=>c.classList.toggle('on', i===now));
 });
+
+/* 今期アニメは 1 作ごとにチェックを置く。チェックの台帳は アニメ/チェックしたもの.md ひとつきり。
+   季節（題の（）の中）の節に載っている題が、チェック済み。季節が替わっても、前の季節の節は残る。
+   「チェックしたものだけ」を入れると、ほかの作品と、1 作も無い曜日を隠す。この切り替えだけは端末に覚えさせる */
+const CHECKS='data/アニメ/チェックしたもの.md';
+const only=()=>localStorage.getItem('jeeves.only')==='1';
+function season(md, checked){
+  const name=(md.match(/^\s*#[ \t]+.*（(.+?)）/)||[])[1]; if (!name) return;
+  const mine=new Set(part(checked.split('\n'), name).flatMap(l=>{ const m=l.match(/^- \*\*.*?\*\*\s*：\s*(.+)$/); return m?[m[1].trim()]:[]; }));
+  const hs=[...main.querySelectorAll('.doc > h2')];
+  hs.forEach(h=>{
+    const day=(h.textContent.match(/^(.)曜/)||[])[1], sec=[];
+    for (let n=h.nextElementSibling; n && n.tagName!=='H2'; n=n.nextElementSibling) sec.push(n);
+    // 1 作は「**時刻**：題 ／ ひとこと」。何作もあれば左右に揃った dl、1 作だけなら ul の 1 行
+    const rows=sec.flatMap(n=>n.tagName==='DL' ? [...n.querySelectorAll('dt')].map(dt=>({at:dt, els:[dt, dt.nextElementSibling], time:dt.textContent, text:dt.nextElementSibling.textContent}))
+      : n.tagName==='UL' ? [...n.children].filter(li=>li.firstChild?.tagName==='STRONG').map(li=>({at:li, els:[li], time:li.firstChild.textContent, text:li.textContent.slice(li.firstChild.textContent.length).replace(/^\s*：/,'')}))
+      : []);
+    if (!rows.length) return;
+    let any=false;
+    rows.forEach(r=>{
+      const title=r.text.split(' ／ ')[0].trim(), on=mine.has(title), b=document.createElement('input');
+      b.type='checkbox'; b.className='pick'; b.checked=on; b.title='チェックしたものに入れる';
+      b.onchange=()=>{ b.disabled=true;
+        check(name, (day?day+'曜 ':'')+r.time.trim(), title, b.checked).then(()=>{ last=null; tick(); }, ()=>{ b.checked=!b.checked; b.disabled=false;
+          if (!r.at.querySelector('.miss')) r.at.insertAdjacentHTML('beforeend', '<span class="miss">書けませんでした。server.py を立て直してください</span>'); }); };
+      r.at.prepend(b); any=any||on;
+      if (only() && !on) r.els.forEach(e=>e.hidden=true);
+    });
+    if (only() && !any) [h, ...sec].forEach(e=>e.hidden=true);
+  });
+  const t=document.createElement('label'); t.className='only';
+  t.innerHTML=`<input type="checkbox"${only()?' checked':''}>チェックしたものだけ`;
+  t.firstChild.onchange=e=>{ localStorage.setItem('jeeves.only', e.target.checked?'1':''); last=null; tick(); };
+  hs[0]?.before(t);
+}
+
+/* 台帳の行のうち、## 季節 の節に入っている行 */
+function part(ls, name){
+  const i=ls.findIndex(l=>l.trim()==='## '+name); if (i<0) return [];
+  const j=ls.findIndex((l,k)=>k>i && /^##\s/.test(l));
+  return ls.slice(i+1, j<0?ls.length:j);
+}
+
+/* チェックを付けたら、その季節の節に 1 行足す。外したら消す。節が空になったら節ごと消す。
+   節の中は曜日と時刻の順。新しい季節は一番上の節の前に置く。読んだときと中身が変わっていたら、読み直してやり直す */
+async function check(name, when, title, on){
+  const ord=l=>{ const m=l.match(/^- \*\*(?:(.)曜)?\s*(?:(\d+):(\d+))?/)||[];
+    return ('月火水木金土日'.indexOf(m[1])+1||8)*1e4+(+m[2]||0)*100+(+m[3]||0); };
+  for (let n=0; n<3; n++){
+    const r=await fetch(CHECKS,{cache:'no-store'});
+    if (!r.ok && r.status!==404) throw 0;
+    const md=r.ok ? await r.text()
+      : `# チェックしたもの\n\n今期アニメでチェックした作品。季節が替わっても残る。新しい季節が上。\n`;
+    let ls=md.replace(/\n*$/,'').split('\n');
+    const head=ls.findIndex(l=>l.trim()==='## '+name), same=l=>(l.match(/^- \*\*.*?\*\*\s*：\s*(.+)$/)||[])[1]?.trim()===title;
+    let items=part(ls, name).filter(l=>/^- /.test(l) && !same(l));
+    if (on) items=[...items, `- **${when}**：${title}`].sort((a,b)=>ord(a)-ord(b));
+    const sec=items.length?['## '+name, '', ...items, '']:[];
+    if (head<0){ const top=ls.findIndex(l=>/^##\s/.test(l)); ls.splice(top<0?ls.length:top, 0, '', ...sec); }
+    else { const end=ls.findIndex((l,k)=>k>head && /^##\s/.test(l)); ls.splice(head, (end<0?ls.length:end)-head, ...sec); }
+    const body=ls.join('\n').replace(/\n{3,}/g,'\n\n').replace(/\n*$/,'\n');
+    const w=await fetch(CHECKS,{method:'PUT', body, headers:r.ok?{'If-Match':r.headers.get('ETag')}:{}});
+    if (w.ok) return;
+    if (w.status!==409) throw 0;
+  }
+  throw 0;
+}
 
 function fail(){
   main.innerHTML=`<div class="err">
@@ -311,9 +384,11 @@ async function tick(){
     const path=[sub, item].filter(Boolean);
     let md='';
     if (sub){ const f=await fetch(BASE+path.map(enc).join('/')+'.md',{cache:'no-store'}); if (f.ok) md=await f.text(); }
+    let checked='';
+    if (SHELF==='アニメ' && item==='今期アニメ'){ const c=await fetch(CHECKS,{cache:'no-store'}); if (c.ok) checked=await c.text(); }
     if (hash!==location.hash) return;  // 読んでいる間に開く先が替わった。新しいほうに任せる
-    const key=JSON.stringify([subs, items, path, md, new Date().getDay()]);  // 日付が変われば、今日の印も付け替える
-    if (key!==last){ last=key; render(subs, items, path, md); }
+    const key=JSON.stringify([subs, items, path, md, checked, only(), new Date().getDay()]);  // 日付が変われば、今日の印も付け替える
+    if (key!==last){ last=key; render(subs, items, path, md, checked); }
     dot.classList.remove('off'); dot.title='追従中';
   }catch(e){
     dot.classList.add('off'); dot.title='未接続';
