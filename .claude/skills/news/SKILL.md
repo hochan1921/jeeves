@@ -19,9 +19,11 @@ effort: medium
 
 毎朝の仕事なので軽く済ませる。調べるのは 1 種類につき RSS 2 本と WebSearch 3 回、それに要約のための元記事の WebFetch を 1 件 1 回まで（読めず別の媒体に差し替えるときは、もう 1 回）。足りなければ、その日は行を減らす。
 
-- まず WebFetch で Google ニュースの RSS を読み、直近 1 日の見出しを拾う。言葉はねらいから選ぶ
-  `https://news.google.com/rss/search?q=<言葉>+when:1d&hl=ja&gl=JP&ceid=JP:ja`
+- まず Google ニュースの RSS を次の 1 行で読み、直近 1 日の見出しを拾う。言葉はねらいから選ぶ
+  `curl -sG -m 20 -A 'Mozilla/5.0' 'https://news.google.com/rss/search' --data-urlencode 'q=<言葉> when:1d' -d 'hl=ja&gl=JP&ceid=JP:ja' | grep -oE '<(title|link|pubDate)>[^<]*' | head -60`
   海外が中心の話題は、2 本目を英語で引く（`hl=en-US&gl=US&ceid=US:en`）
+- 元記事を読む WebFetch が手元に無ければ、`web-fetch` エージェントに URL を渡して読ませる。道具が無いことを、やめる理由にしない
+- 毎朝の分は誰も見ていない。途中で聞き返さず、最後まで書く
 - RSS が 429 などで読めなければ打ち切らず、WebSearch で直近 1 日の見出しを拾う
 - 拾うと決めた件は、元記事を WebFetch で読んで要約の材料にする。リンクが `https://news.google.com/rss/articles/` なら、先に `python3 -I .claude/skills/deepdive/resolve.py '<リンク>'` でほどく
 - 元記事が読めなければ、同じ話を載せた別の媒体の記事に差し替える。RSS に並んだ同じ見出しの別媒体から先に選ぶ
