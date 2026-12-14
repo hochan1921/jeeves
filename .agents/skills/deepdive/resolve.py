@@ -1,7 +1,7 @@
 """Google ニュースのリンクを、元記事の URL にほどいて 1 行で出す。ほどけなければ何も出さない。
 
 中継ページは飛び先を JavaScript で決めるので、WebFetch では先へ進めない。
-使い方: python3 -I .claude/skills/deepdive/resolve.py <news.google.com/rss/articles/… の URL>
+使い方: python3 -I .agents/skills/deepdive/resolve.py <news.google.com/rss/articles/… の URL>
 """
 import json, re, sys, urllib.parse, urllib.request
 

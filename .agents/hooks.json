@@ -1,0 +1,10 @@
+{
+  "sync": {
+    "SessionStart": [
+      { "type": "command", "command": "sh ../sync.sh pull && echo '{}'", "timeout": 60 }
+    ],
+    "Stop": [
+      { "type": "command", "command": "sh ../sync.sh push && echo '{}'", "timeout": 60 }
+    ]
+  }
+}

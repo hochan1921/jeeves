@@ -4,8 +4,8 @@
 新しい項目を書く前に、表紙 `<科目>.md`・`<棚>.md` のねらいと型を読む。書式は見出し・段落・箇条書き・表・リンク・太字まで。
 画面に立つ秘書の絵とセリフは `data/secretary.md`。セリフは `## 朝` `## 昼` `## 夜` `## いつでも` の下に1行ずつ。既存の行の長さと口調に揃える。
 機能を足したら、それに触れるセリフも足す。`data/secretary.md` と、雛形の `template/secretary.md` の両方に。雛形の行は誰にでも通じる言い方で。
-ニュースは `data/news/<種類>.md` に1種類1ファイル。`---` より上は本人のねらいで、書き換えない。書き換えは `.claude/skills/news/SKILL.md`（`/news`）の手順どおり。
-深堀りは `data/深堀り.md`。「作業中...」の書き換えと「取り入れますか」は `.claude/skills/deepdive/SKILL.md`（`/deepdive`）の手順どおり。jeeves に取り入れるのは、本人が言ってから。
+ニュースは `data/news/<種類>.md` に1種類1ファイル。`---` より上は本人のねらいで、書き換えない。書き換えは `.agents/skills/news/SKILL.md`（`/news`）の手順どおり。
+深堀りは `data/深堀り.md`。「作業中...」の書き換えと「取り入れますか」は `.agents/skills/deepdive/SKILL.md`（`/deepdive`）の手順どおり。jeeves に取り入れるのは、本人が言ってから。
 話したことは `data/talk.md` へ、その日のうちに。新しい週は `---` のすぐ下に足す。
 日記（その日にしたこと）は `data/日記/<年-月>.md` に1か月1ファイル。型と外から書く手順は表紙 `data/日記.md`。
 `data/` を GitHub と揃えるのは `sync.sh`。会話の初めに `sh sync.sh pull`、返事を終えたら `sh sync.sh push`。フックで自動に呼べる AI はフックに任せる。開いたままのプルリクエストが残っていれば一言伝える。
@@ -15,5 +15,8 @@
 画面（`index.html` / `study.html` / `news.html`）は台帳を持たない。編集はその場で `data/*.md` へ書き戻す。写しを抱えさせない。
 コードはむやみに増やさず、安易に機能を追加しない。
 
-決まった手順は `.claude/skills/<名前>/SKILL.md`。スキルを呼べない AI でも、その本文を読んで同じとおりにする。
+決まった手順は `.agents/skills/<名前>/SKILL.md`。スキルを呼べない AI でも、その本文を読んで同じとおりにする。
+特定の AI のためのファイルには、中身を書かない。`.claude/` `.codex/` `.agents/hooks.json` は、共通の手順と `sync.sh` へつなぐだけ。
 人格・口調・振る舞いは `PERSONA.md` に従う。会話の初めに読む。ここには書かない。
+
+@PERSONA.md

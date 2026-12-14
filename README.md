@@ -3,7 +3,7 @@
 ひとりに、ひとりの執事。相談の相手になり、やりたいことを覚えておく。
 
 やることは 2 つだけ。**`data/tasks.md` にやることを書く**、**ブラウザでダッシュボードを眺める**。
-執事（Claude Code）はダッシュボードを読んで、次の一手を先に出す。
+執事（Claude Code・Codex・Antigravity などの AI）はダッシュボードを読んで、次の一手を先に出す。
 話しかければ、相談でも雑談でも相手になり、話したことを覚えておく。ダッシュボードを保つのは、その振る舞いのひとつ。
 
 ## 思想
@@ -29,12 +29,13 @@
 jeeves/
 ├── README.md            フレーム │ これ
 ├── AGENTS.md            フレーム │ 執事への約束（仕組み）。どの AI の CLI でも読む
-├── CLAUDE.md            フレーム │ Claude Code 用の入口。AGENTS.md と PERSONA.md を読み込むだけ
 ├── PERSONA.md           フレーム │ 執事の人格（振る舞い）
 ├── index.html           フレーム │ ダッシュボード（1 ファイル・依存ゼロ）
 ├── study.html           フレーム │ 教養ページ。映画・アニメ・ゲーム・本・パートナー獲得戦略・お店・お出かけ・食事の棚もこれで映す（同じく 1 ファイル・依存ゼロ）
 ├── news.html            フレーム │ ニュースページ（同じく 1 ファイル・依存ゼロ）
 ├── server.py            フレーム │ 画面を出す。data/*.md への書き戻しを受け、深堀りを押されたら執事を呼ぶ
+├── run.sh               フレーム │ 裏で執事を呼ぶ（毎朝のニュースと深堀り）。どの AI を呼ぶかはここだけで決まる
+├── sync.sh              フレーム │ data/ を GitHub と揃える
 ├── template/            フレーム │ data/ の雛形。ここを clone 者に配る
 │   ├── tasks.md
 │   ├── memory.md
@@ -42,11 +43,13 @@ jeeves/
 │   ├── talk.md
 │   ├── 日記.md
 │   └── secretary.md
-├── .claude/
-│   ├── launch.json      フレーム │ 画面の起動設定
-│   └── skills/
-│       ├── news/        フレーム │ ニュースを書き換える手順（/news）
-│       └── deepdive/    フレーム │ ニュースを深堀りする手順（/deepdive）
+├── .agents/
+│   ├── skills/
+│   │   ├── news/        フレーム │ ニュースを書き換える手順
+│   │   └── deepdive/    フレーム │ ニュースを深堀りする手順
+│   └── hooks.json       フレーム │ Antigravity から sync.sh を呼ぶ
+├── .codex/hooks.json    フレーム │ Codex から sync.sh を呼ぶ
+├── .claude/             フレーム │ Claude Code から sync.sh を呼ぶ settings.json と、.agents/skills/ へのリンク
 └── data/               ★ユーザー │ git 管理外。あなたのものだけが入る
     ├── tasks.md         あなたのダッシュボード
     ├── memory.md        執事が覚えていること
@@ -87,7 +90,7 @@ mkdir -p data && cp -rn template/. data/
 python3 server.py
 ```
 
-ブラウザで **http://localhost:8765** 。Claude Code からは `.claude/launch.json` の `board` でも起動できる。
+ブラウザで **http://localhost:8765** 。
 同じ Wi-Fi のスマホからは `http://<このマシンのアドレス>:8765` で見えるし、そこからも書き換えられる。
 **同じ回線にいる人は誰でも書き換えられる。** 信用できる回線でだけ立てる。
 
@@ -263,9 +266,9 @@ data/news/
 
 ### 毎朝の書き換え
 
-手順は `.claude/skills/news/SKILL.md`。Claude Code で `/news` と打てば、いつでも同じことをする。
+手順は `.agents/skills/news/SKILL.md`。会話で「ニュースを更新して」と頼めば、どの AI でも同じことをする（Claude Code と Antigravity は `/news`、Codex は `$news` でも呼べる）。
 毎朝の分は Mac の launchd に任せる。`data/` は手元にしか無いので、クラウドの定期実行では届かない。
-`~/Library/LaunchAgents/com.jeeves.news.plist` を 1 枚置く。`<…>` は自分の場所に替える（`which claude` で分かる）。
+`~/Library/LaunchAgents/com.jeeves.news.plist` を 1 枚置く。呼ぶのは `run.sh`。`<…>` は自分の場所に替える（`which claude` で分かる）。
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -275,12 +278,7 @@ data/news/
   <key>Label</key><string>com.jeeves.news</string>
   <key>ProgramArguments</key>
   <array>
-    <string><claude のパス></string>
-    <string>-p</string><string>news スキルを呼び出して、data/news/ を今日の分に書き換える</string>
-    <string>--model</string><string>sonnet</string>
-    <string>--allowedTools</string>
-    <string>Skill(news)</string><string>Read</string><string>Glob</string>
-    <string>WebFetch</string><string>WebSearch</string><string>Edit(./data/news/**)</string>
+    <string>/bin/sh</string><string>run.sh</string><string>news</string>
   </array>
   <key>WorkingDirectory</key><string><このリポジトリ></string>
   <key>EnvironmentVariables</key>
@@ -300,8 +298,8 @@ launchctl bootout gui/$(id -u)/com.jeeves.news                                  
 ```
 
 - 裏の執事に許すのは、記事を読むことと `data/news/` を書き換えることだけ（深堀りと同じ）
-- 手順書の頭で軽いモデル（`model: sonnet` / `effort: medium`）を指定してある。効くのはスキルとして呼び出したときだけなので、
-  指示は「ファイルを読め」ではなく「スキルを呼べ」と書く
+- 呼ぶ AI・モデル（いまは Claude の `sonnet`）・許すことは `run.sh` にまとめてある。替えるときはそこだけを直す。
+  書ける場所の絞り方は AI ごとに違う。外の記事を読ませるので、絞れたことを確かめてから替える
 - launchd はシェルの設定を読まない。`PATH` に `claude`（と `node`）の場所を入れておく
 - Mac が眠っていた朝は、目覚めたときに 1 回だけ走る。電源が切れていた朝は走らない。1 回ごとに Claude の利用枠を使う
 - 走った記録は `~/Library/Logs/jeeves-news.log`
@@ -310,7 +308,7 @@ launchctl bootout gui/$(id -u)/com.jeeves.news                                  
 
 各ニュースの横の **深堀り** を押すと、その下に 1 行の入力欄が開く。特に知りたいこと（「Z.ai がなんなのか」など）を書いて **頼む**。空のままでも頼める。
 頼むと、一番左の **深堀り** タブにその話が「作業中...」で入る。知りたいことを書いたときは、解説の頭に **知りたいこと** の節が立ち、まずそこに答える。
-`server.py` が裏で執事（`claude -p`）を呼び、元記事を読んで **要約・解説・取り入れるなら** に書き換える。1〜2 分で、開いたまま変わる。
+`server.py` が裏で執事（`run.sh deepdive`）を呼び、元記事を読んで **要約・解説・取り入れるなら** に書き換える。1〜2 分で、開いたまま変わる。
 中身は `data/深堀り.md` に 1 件ずつたまる。新しいものが上。要らなくなった件は、執事に言えば消す。
 タブの中は 1 件ずつ畳んで並ぶ。見出しを押すと開く。入った直後は、一番上の 1 件だけ開いている。
 
@@ -341,9 +339,16 @@ launchctl bootout gui/$(id -u)/com.jeeves.news                                  
 執事は、あなたの考える力が育つように話を返す。関連する話題をひとつ添え、覚えておくといいところは **覚えどころ** としてその日の行に添えて、週の終わりにひとつ、あなたの言葉で説明してもらう（振る舞いは `PERSONA.md` の「育てる」）。
 
 用がなくても話していい。雑談は雑談のまま聞き、タスクには変えない（振る舞いは `PERSONA.md`）。
+**画面には出ない。server.py も配らない。** 同じ回線の人にも見せない。
+
+### スマホから話す
+
+Claude Code と Antigravity には、Mac の会話を外から開く Remote Control がある。Antigravity は `agy --remote-control` で始める。
+以下は Claude Code の場合。
+
 仕事のアカウントと分けたいときは、`CLAUDE_CONFIG_DIR=~/.claude-jeeves claude` のように設定の置き場を分けて起動する。ログインも設定も別になる。
 
-スマホからも話せる。分けた置き場の `settings.json` に次の 2 つを足すと、jeeves を開くたびに、Claude アプリの「Code」にその会話が出る。
+分けた置き場の `settings.json` に次の 2 つを足すと、jeeves を開くたびに、Claude アプリの「Code」にその会話が出る。
 置き場を分けていれば、ほかのリポジトリには効かない。
 
 ```json
@@ -369,8 +374,6 @@ claude remote-control --name "jeeves"
 システム設定 → バッテリー → オプション の「電源アダプタ接続時にディスプレイがオフのときに自動でスリープさせない」をオンにすれば、画面は消えても本体は起きている。
 眠って切れた会話は、別 PC に「切断されました」と出たまま戻らないことがある。そのときは Mac 側で Remote Control を一度切ってつなぎ直す。アドレスが変わるので、外からは一覧から開き直す。
 
-**画面には出ない。server.py も配らない。** 同じ回線の人にも見せない。
-
 ## 日記
 
 `data/日記.md` が表紙、中身は `data/日記/2026-12.md` のように 1 か月 1 ファイル。
@@ -384,7 +387,7 @@ claude remote-control --name "jeeves"
 
 - 相談は `talk.md`、見つけたことは `notes.md`。ここには **したことだけ** を書く
 - 表紙は雛形にある（`template/日記.md`）。型は誰でも同じなので、棚と違って雛形を持つ
-- 外から書く手順も表紙にある。下の「外から書き足す」の形にしていれば、外の Claude がプルリクエストを作ってそのままマージし、家の執事は会話の初めに pull するだけで済む
+- 外から書く手順も表紙にある。下の「外から書き足す」の形にしていれば、外の AI がプルリクエストを作ってそのままマージし、家の執事は会話の初めに pull するだけで済む
 
 ## 覚えていること
 
@@ -404,7 +407,7 @@ Claude Code などの AI にも自前の記憶（自動メモリ）があるが�
 
 ## 執事
 
-読んで動くのは Claude Code。指示は 2 つのファイルに分かれている。どちらも特定の AI に縛られない書き方にしてある。
+どの AI の CLI が読んでも、同じ執事になる。指示は 2 つのファイルに分かれていて、どちらも特定の AI に縛られない書き方にしてある。
 
 | ファイル     | 中身                                         |
 | ------------ | -------------------------------------------- |
@@ -415,11 +418,23 @@ Claude Code などの AI にも自前の記憶（自動メモリ）があるが�
 言葉づかいが合わなければ `PERSONA.md` だけ直せばいい。仕組みは動かないまま、態度だけが変わる。
 逆に置き場所の約束を変えても、執事の人柄はそのまま残る。
 
-`CLAUDE.md` は Claude Code 用の入口で、この 2 つを読み込む 2 行だけ。Codex は `AGENTS.md` をそのまま読む。Gemini CLI は設定で読むファイルの名前を `AGENTS.md` にする。
+入口は `AGENTS.md` ひとつ。Claude Code（2.1.277 以降）・Codex・Antigravity は、どれもこれをそのまま読む。
+`CLAUDE.md` は置かない。置くと Claude Code は `AGENTS.md` を読まなくなる。
 
-決まった手順は、さらに別に置く。いまは毎朝のニュース `.claude/skills/news/SKILL.md`（`/news`）と、ニュースの深堀り `.claude/skills/deepdive/SKILL.md`（`/deepdive`）。スキルを呼べない AI は、本文を読んで同じとおりにする。
+決まった手順は `.agents/skills/` に置く。いまは毎朝のニュース（`news`）と、ニュースの深堀り（`deepdive`）。
+AI ごとに違うのは、つなぎ方だけ。中身は書かず、共通のものを指す。
 
-`claude` を起動すると、執事はまずダッシュボードと、覚えていること・話したことを読む。
+|             | 手順                                                  | `sync.sh` を呼ぶフック  |
+| ----------- | ----------------------------------------------------- | ----------------------- |
+| Claude Code | `.claude/skills/` のリンクから `.agents/skills/` を読む | `.claude/settings.json` |
+| Codex       | `.agents/skills/` をそのまま読む                      | `.codex/hooks.json`     |
+| Antigravity | `.agents/skills/` をそのまま読む                      | `.agents/hooks.json`    |
+
+- 手順を足したら、Claude Code 用のリンクも足す: `ln -s ../../.agents/skills/<名前> .claude/skills/<名前>`
+- Codex のフックは、初めて開いたときに `/hooks` で中身を確かめて許すまで動かない
+- ほかの AI は `AGENTS.md` を読み、手順の本文を読んで同じとおりにする
+
+jeeves のフォルダで `claude`・`codex`・`agy` のどれかを起動すると、執事はまずダッシュボードと、覚えていること・話したことを読む。
 「何をしますか」とは聞かず、次の一手をひとつ置く。前の話に続きがあれば、一言だけ触れる。
 
 ## 画面を増やすときの約束
@@ -443,7 +458,7 @@ Claude Code などの AI にも自前の記憶（自動メモリ）があるが�
 ### 外から書き足す
 
 `data/` の中で `git init` し、**非公開** のリポジトリにつないで push しておく（本体は `data/` を無視するので混ざらない）。
-こうしておくと、スマホの Claude からも `data/` が読める。書くときは、外の Claude がブランチを切ってプルリクエストを作り、そのままマージする。
+こうしておくと、スマホの AI からも `data/` が読める。書くときは、外の AI がブランチを切ってプルリクエストを作り、そのままマージする。
 ぶつかったら、そのセッションで直してからマージする。
 家との受け渡しは `sync.sh` ひとつ。会話の初めに pull し、返事を終えるたびにコミットして push する。`data/` がリポジトリでなければ何もしない。
-Claude Code は `.claude/settings.json` のフックがこれを呼ぶ。ほかの AI はフックがあればそこから同じ `sync.sh` を呼び、なければ `AGENTS.md` を読んで自分で呼ぶ。
+Claude Code・Codex・Antigravity はフックがこれを呼ぶ（置き場所は「執事」の表）。フックの無い AI は `AGENTS.md` を読んで自分で呼ぶ。

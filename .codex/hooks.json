@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$(git rev-parse --show-toplevel)/sync.sh\" pull",
+            "timeout": 60,
+            "statusMessage": "data/ を GitHub から受け取っています"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$(git rev-parse --show-toplevel)/sync.sh\" push",
+            "timeout": 60,
+            "statusMessage": "data/ を GitHub に残しています"
+          }
+        ]
+      }
+    ]
+  }
+}
